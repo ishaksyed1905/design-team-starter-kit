@@ -2,27 +2,17 @@
 
 Sets a project up for several designers: screen owners, shared Claude instructions, `/start`, `/share` and `/finish`, private preview links and automatic checks. It works with Expo, Vite, Next.js and plain HTML.
 
-## Install it
+## Set up a project
 
-Do this once on each computer. You need a Mac, [Claude Code](https://claude.com/claude-code), git and a current version of [Node](https://nodejs.org).
+You need a Mac, [Claude Code](https://claude.com/claude-code), git and a current version of [Node](https://nodejs.org).
 
-```bash
-git clone https://github.com/ishaksyed1905/design-team-starter-kit.git ~/.claude/skills/setup-project
-```
-
-To get a newer version later:
-
-```bash
-git -C ~/.claude/skills/setup-project pull
-```
-
-## Use it
-
-Open your project's folder in a new Claude Code session and type:
+Open your project's folder in Claude Code and paste this:
 
 ```text
-/setup-project
+Set up this project with https://github.com/ishaksyed1905/design-team-starter-kit. Install it in ~/.claude/skills/setup-project, then follow its SKILL.md.
 ```
+
+After that first time, type `/setup-project` in any other project.
 
 It sets the project up straight away:
 
@@ -34,6 +24,16 @@ It sets the project up straight away:
 In an empty folder there is nothing to find, so it asks about the project first, then creates it.
 
 It never replaces a file that differs from the kit, saves to git, uploads or invites anyone unless you say yes. Two files you may already have get a small addition: `CLAUDE.md` and `package.json`.
+
+## Install or update it yourself
+
+```bash
+git clone https://github.com/ishaksyed1905/design-team-starter-kit.git ~/.claude/skills/setup-project
+```
+
+```bash
+git -C ~/.claude/skills/setup-project pull
+```
 
 ## Add it by hand
 

@@ -234,7 +234,7 @@ function render(config) {
     MAIN: config.mainBranch,
     WORKER: config.previewName,
     REMINDER: config.reminder
-      ? `Turn on the reminder that stops uploads to \`${config.mainBranch}\`: \`git config core.hooksPath ${HOOKS}\``
+      ? `Type \`/start\` in Claude Code. The first time, it also turns on a reminder that stops uploads to \`${config.mainBranch}\`. Without Claude Code, turn it on with \`git config core.hooksPath ${HOOKS}\``
       : 'Install the project as usual. That also sets up its own git hooks.',
     NOT_FOUND: config.singlePage ? 'single-page-application' : '404-page',
     LANGUAGES: languages,

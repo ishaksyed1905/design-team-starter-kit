@@ -23,7 +23,7 @@ Ask in one short message. They can skip any of it, or say someone else will fill
 
 ## Begin
 
-1. If they didn't say what they are working on, ask.
+1. Run `node workflow/scripts/flow.mjs reminder`. If it prints something, mention it in a few words. If they didn't say what they are working on, ask.
 2. Run `git fetch --prune origin`. If there is no `origin/__MAIN__`, the project hasn't been uploaded for the first time yet: say that the project lead needs to do that, and stop. Then run `node workflow/scripts/flow.mjs owner "<what they said>"` and `node workflow/scripts/flow.mjs open`. If someone else owns the screen or has open work on it, say who and what, and suggest they talk first. Ask whether to go on. The owner check only matches names, so also read `workflow/owners.md` if the description uses other words. If the screen has no owner, offer to add them as the owner.
 3. Run `git status --short`. If there is unsaved work, list it and ask which they want:
    - **Save it where it is first:** if they are on `__MAIN__`, offer only the next choice. Otherwise commit it to the current branch, then continue.

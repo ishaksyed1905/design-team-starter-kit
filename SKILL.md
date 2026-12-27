@@ -10,7 +10,7 @@ Set up a project for a team of designers: $ARGUMENTS
 
 The person is a designer. Use plain words, not git or build terms. Running this command is their yes to setting up this folder, so don't ask first. Setting up only adds files: it never replaces a file that differs, saves to git, uploads or invites anyone.
 
-The kit is in `${CLAUDE_SKILL_DIR}`. The project folder is the one they named, or the current folder.
+The kit is in `${CLAUDE_SKILL_DIR}`, the folder this file is in. The project folder is the one they named, or the current folder.
 
 ## 1. Set it up
 
@@ -21,6 +21,7 @@ Run these two together:
 
 If setup stops, nothing was added:
 
+- **`node` isn't found:** ask them to install the current version from [nodejs.org](https://nodejs.org), then try again.
 - **"doesn't look like a project yet":** it's a new or empty folder. Go to "A new project" below.
 - **"Choose the top folder":** the folder is inside a bigger project. Say which one, and ask whether to set that one up instead.
 - **Anything else:** explain it simply, and don't work around it.

@@ -1,6 +1,7 @@
 // The small checks behind /start, /share and /finish. See workflow/guide.md.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
@@ -136,6 +137,15 @@ function screensOf(files) {
 }
 
 const commands = {
+  /** Turns on the reminder that stops uploads straight to the shared version, unless other git hooks are in use. */
+  reminder() {
+    const { reminder } = JSON.parse(readFileSync(here('../config.json'), 'utf8'));
+    if (!reminder || spawnSync('git', ['config', 'core.hooksPath']).status === 0) return;
+    const folder = resolve(git('rev-parse', '--git-path', 'hooks'));
+    if (existsSync(folder) && readdirSync(folder).some((f) => !f.endsWith('.sample') && !f.startsWith('.'))) return;
+    git('config', 'core.hooksPath', 'workflow/githooks');
+    console.log(`The reminder is on: it stops accidental uploads straight to ${mainBranch()}.`);
+  },
   /** Names a new branch. */
   branch(...title) {
     const [login, today] = [me(), new Date().toISOString().slice(0, 10)];

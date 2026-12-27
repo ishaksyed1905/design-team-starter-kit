@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, readdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { before, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
@@ -275,4 +275,29 @@ test('the GitHub files are valid', async (t) => {
       if (step.run) assert.equal(spawnSync('bash', ['-n'], { input: step.run }).status, 0, step.name);
     }
   }
+});
+
+test('/start turns on the upload reminder by itself, unless the project or person has other hooks', (t) => {
+  const flowIn = (p) => execFileSync('node', [join(p.dir, 'workflow/scripts/flow.mjs'), 'reminder'], { cwd: p.dir, encoding: 'utf8' });
+  const make = (reminder) => project(t, {
+    'workflow/config.json': { mainBranch: 'main', reminder },
+    'workflow/scripts/flow.mjs': readFileSync(new URL('../kit/workflow/scripts/flow.mjs', import.meta.url), 'utf8'),
+  });
+  const hooks = (p) => { try { return p.git('config', 'core.hooksPath'); } catch { return ''; } };
+  const on = make(true);
+  assert.match(flowIn(on), /reminder is on/);
+  assert.equal(hooks(on), 'workflow/githooks');
+  assert.equal(flowIn(on), ''); // says it once only
+  const off = make(false);
+  assert.equal(flowIn(off), '');
+  assert.equal(hooks(off), '');
+  const other = make(true);
+  other.git('config', 'core.hooksPath', 'mine');
+  assert.equal(flowIn(other), '');
+  assert.equal(hooks(other), 'mine');
+  const own = make(true);
+  own.write('.git/hooks/pre-commit', '#!/bin/sh\n');
+  assert.equal(flowIn(own), '');
+  assert.equal(hooks(own), '');
+  assert.match(readFileSync(new URL('../kit/.claude/skills/start/SKILL.md', import.meta.url), 'utf8'), /flow\.mjs reminder/);
 });
