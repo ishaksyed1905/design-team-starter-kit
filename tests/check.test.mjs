@@ -57,7 +57,7 @@ test('looks at the project folder too, without changing it', (t) => {
 });
 
 test('the skill asks for the name, the people and the accounts', () => {
-  const skill = readFileSync(new URL('../skill/setup-project/SKILL.md', import.meta.url), 'utf8');
-  for (const word of ['project called', 'Who is working on it', 'check.mjs', 'GitHub', 'Cloudflare']) assert.ok(skill.includes(word), word);
+  const skill = readFileSync(new URL('../SKILL.md', import.meta.url), 'utf8');
+  for (const word of ['project called', 'Who is working on it', 'who leads', 'check.mjs', 'GitHub', 'Cloudflare']) assert.ok(skill.includes(word), word);
   assert.ok(skill.indexOf('check.mjs') < skill.indexOf('--answers'));
 });

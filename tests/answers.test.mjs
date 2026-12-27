@@ -67,11 +67,8 @@ test('bad answers stop before anything is written', (t) => {
   }
 });
 
-test('the skills ask before they do anything', () => {
+test('/start asks for missing owners before it begins', () => {
   const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-  const skill = read('skill/setup-project/SKILL.md');
-  assert.match(skill, /^---\nname: setup-project\n/);
-  assert.ok(skill.indexOf('## 1. Ask') < skill.indexOf('--answers'));
   const start = read('kit/.claude/skills/start/SKILL.md');
   assert.match(start, /If at least one screen has an owner, say nothing/); // or it would ask on every start
   assert.ok(start.indexOf('kickoff.md') > 0 && start.indexOf('kickoff.md') < start.indexOf('git fetch'));

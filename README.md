@@ -7,35 +7,40 @@ Sets a project up for several designers: screen owners, shared Claude instructio
 Do this once on each computer. You need a Mac, [Claude Code](https://claude.com/claude-code), git and a current version of [Node](https://nodejs.org).
 
 ```bash
-git clone https://github.com/ishaksyed1905/design-team-starter-kit.git ~/research/starter-kit
-```
-
-```bash
-mkdir -p ~/.claude/skills && ln -s ~/research/starter-kit/skill/setup-project ~/.claude/skills/setup-project
-```
-
-Keep it in `~/research/starter-kit`, because the setup looks for it there. To check that your computer is ready:
-
-```bash
-node ~/research/starter-kit/check.mjs
+git clone https://github.com/ishaksyed1905/design-team-starter-kit.git ~/.claude/skills/setup-project
 ```
 
 To get a newer version later:
 
 ```bash
-git -C ~/research/starter-kit pull
+git -C ~/.claude/skills/setup-project pull
 ```
 
-## The easy way: let Claude ask
+## Use it
 
-Start a new Claude Code session and type `/setup-project`. It asks for the project name, the people and the screens, checks that git, GitHub and Cloudflare are ready, shows a summary, and sets everything up once you say yes. It fills in the kickoff page and the owners list from your answers. It never invites anyone.
+Open your project's folder in a new Claude Code session and type:
+
+```text
+/setup-project
+```
+
+It sets the project up straight away:
+
+1. Works out how the project is built and which screens it has.
+2. Adds the team files, the commands and the checks.
+3. Checks that git, GitHub and Cloudflare are ready on your computer.
+4. Asks only for what it couldn't find, such as who owns each screen.
+
+In an empty folder there is nothing to find, so it asks about the project first, then creates it.
+
+It never replaces a file that differs from the kit, saves to git, uploads or invites anyone unless you say yes. Two files you may already have get a small addition: `CLAUDE.md` and `package.json`.
 
 ## Add it by hand
 
 The project must already be a git project. For a new one, run `git init` in its folder first.
 
 ```bash
-node ~/research/starter-kit/setup.mjs ~/path/to/project
+node ~/.claude/skills/setup-project/setup.mjs ~/path/to/project
 ```
 
 It asks a few questions, then lists what it added. It never replaces a file without asking, and it doesn't save to git or upload anything. Add `--yes` to accept its suggestions: files that differ from the kit are then left as they are.
@@ -58,6 +63,7 @@ Then:
 - Next.js projects can only be previewed if they can be exported as plain files.
 - If a project already has its own git hooks, such as Git LFS for large files, the reminder stays off so those keep working.
 - The setup and reminder were tested on a Mac, not on Windows.
+- Screens are found in Next.js, Expo Router and plain HTML projects, and in folders called `screens`, `pages` or `views`. Otherwise it asks.
 - This is an early version. The private preview links haven't worked in a live test yet, and `/start`, `/share` and `/finish` haven't been used by a team on real work.
 
 ## Test the kit
@@ -65,5 +71,5 @@ Then:
 Needs Node 24 and Ruby, which Macs have built in.
 
 ```bash
-node --test ~/research/starter-kit/tests/*.test.mjs
+node --test ~/.claude/skills/setup-project/tests/*.test.mjs
 ```

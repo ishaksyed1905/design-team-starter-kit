@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Adds the team workflow to a project: node setup.mjs <project folder> [--yes]
+//   --auto            set it up at once, without questions (used by the setup-project skill)
 //   --detect          only report what it found, as JSON
 //   --answers <file>  take the answers from a JSON file (used by the setup-project skill)
 import { execFileSync } from 'node:child_process';
@@ -134,6 +135,89 @@ export function detect(dir) {
     ...saved,
   };
   return { config, notes };
+}
+
+const SKIP = new Set(['node_modules', 'dist', 'build', 'out', 'public', 'coverage', 'workflow', 'ios', 'android']);
+
+/** Every file below a folder, as paths from the project's top folder. */
+function filesIn(dir, folder, depth = 8) {
+  const at = join(dir, folder);
+  if (depth < 0 || !lstatSync(at, { throwIfNoEntry: false })?.isDirectory()) return [];
+  return readdirSync(at, { withFileTypes: true }).flatMap((f) => {
+    const path = folder ? `${folder}/${f.name}` : f.name;
+    if (f.isDirectory()) return f.name.startsWith('.') || SKIP.has(f.name) ? [] : filesIn(dir, path, depth - 1);
+    return f.isFile() ? [path] : [];
+  });
+}
+
+/** "my-trips" or "MyTrips" → "My trips" */
+function words(text) {
+  const plain = text.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[-_.\s]+/g, ' ').trim().toLowerCase();
+  return plain.charAt(0).toUpperCase() + plain.slice(1);
+}
+
+/** The screens a project already has, as { name, files }. Only reads, and finds nothing rather than guessing. */
+export function findScreens(dir) {
+  const pkg = readJson(dir, 'package.json');
+  const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+  const code = /\.(tsx|jsx|ts|js)$/;
+  const found = []; // [route, files]
+  const under = (folder, pattern) => filesIn(dir, folder).filter((f) => pattern.test(f)).map((f) => [f, f.slice(folder.length + 1)]);
+
+  if (deps.next) {
+    for (const folder of ['app', 'src/app']) {
+      for (const [file, rest] of under(folder, /(^|\/)page\.(tsx|jsx|ts|js|mdx)$/)) {
+        const route = rest.split('/').slice(0, -1);
+        found.push([route, route.length ? `${dirname(file)}/` : file]);
+      }
+    }
+    for (const folder of ['pages', 'src/pages']) {
+      for (const [file, rest] of under(folder, code)) if (!/^(_|api\/|404|500)/.test(rest)) found.push([rest.replace(code, '').split('/'), file]);
+    }
+  } else if (deps['expo-router']) {
+    for (const folder of ['app', 'src/app']) {
+      for (const [file, rest] of under(folder, code)) if (!/(^|\/)[_+]|\.test\./.test(rest)) found.push([rest.replace(code, '').split('/'), file]);
+    }
+  }
+  if (!found.length) {
+    for (const folder of ['src/screens', 'screens', 'app/screens', 'src/pages', 'src/views']) {
+      for (const [file, rest] of under(folder, /\.(tsx|jsx|vue|svelte)$/)) {
+        const parts = rest.replace(/\.\w+$/, '').split('/');
+        if (parts.length === 1 && !/\.(test|spec|stories)$/.test(parts[0])) found.push([[parts[0].replace(/(?<=.)(Screen|Page|View)$/, '')], file]);
+      }
+    }
+  }
+  if (!found.length && !Object.keys(deps).length) {
+    for (const file of filesIn(dir, '', 2).filter((f) => f.endsWith('.html'))) {
+      const route = file.replace(/\.html$/, '').split('/');
+      found.push([route, route.at(-1) === 'index' && route.length > 1 ? `${dirname(file)}/` : file]);
+    }
+  }
+
+  const screens = new Map();
+  for (const [route, files] of found.sort((a, b) => a[0].length - b[0].length)) {
+    const parts = route.filter((r) => r !== 'index' && !/^[(@]/.test(r));
+    const nice = parts.map((r) => (r.startsWith('[') ? 'detail' : words(r))).filter(Boolean);
+    let name = !nice.length ? 'Home' : nice.at(-1) === 'detail' ? `${nice.at(-2) ?? 'Item'} detail` : nice.at(-1);
+    if (screens.has(name.toLowerCase())) name = nice.join(' ') || name;
+    if (!screens.has(name.toLowerCase())) screens.set(name.toLowerCase(), { name, files });
+  }
+  return [...screens.values()].sort((a, b) => (b.name === 'Home') - (a.name === 'Home') || a.name.localeCompare(b.name));
+}
+
+/** Everyone who has saved work in the project, most recent first. Names only, never email addresses. */
+function peopleIn(dir) {
+  return [...new Set(git(dir, 'log', '-n', '2000', '--format=%aN').split('\n'))].filter((n) => n && !n.includes('[bot]'));
+}
+
+/** Gets a folder ready for --auto, and stops if it isn't clearly one project. */
+function prepareFolder(dir) {
+  const visible = readdirSync(dir).filter((f) => !f.startsWith('.'));
+  const top = git(dir, 'rev-parse', '--show-toplevel');
+  const ready = visible.some((f) => f === 'package.json' || f.endsWith('.html')) || (top && visible.length > 0);
+  if (!ready) throw new Error("This folder doesn't look like a project yet, so nothing was changed.");
+  if (!top) execFileSync('git', ['-C', dir, 'init', '-q', '-b', 'main'], { stdio: 'ignore' });
+  return !top;
 }
 
 function kitFiles(folder = KIT) {
@@ -288,6 +372,11 @@ export function fillPages(dir, answers) {
     const added = [];
     for (const s of answers.screens ?? []) {
       const name = cell(s.name);
+      const at = lines.findIndex((l) => l.startsWith('|') && l.split('|')[1].trim().toLowerCase() === name.toLowerCase());
+      if (at >= 0 && login(s.owner)) {
+        const [, title, owner, files = ''] = lines[at].split('|').map((c) => c.trim());
+        if (!owner) lines[at] = row(title, login(s.owner), files || cell(s.files));
+      }
       if (listed.has(name.toLowerCase())) continue;
       listed.add(name.toLowerCase());
       added.push(row(name, login(s.owner), cell(s.files)));
@@ -305,7 +394,8 @@ async function main(args) {
   const at = args.indexOf('--answers');
   const [, answersFile] = at < 0 ? [] : args.splice(at, 2);
   if (at >= 0 && !answersFile) throw new Error('Add the name of the answers file after --answers.');
-  const yes = args.includes('--yes') || at >= 0;
+  const auto = args.includes('--auto');
+  const yes = args.includes('--yes') || auto || at >= 0;
   const [folder] = args.filter((a) => !a.startsWith('--'));
   if (!folder) throw new Error('Use: node setup.mjs <project folder> [--yes]');
   const dir = resolve(folder);
@@ -333,6 +423,11 @@ async function main(args) {
   const confirm = async (question) => /^y(es)?$/i.test(await answer(`${question} (y/N) `));
   try {
     const { config, notes } = detect(dir);
+    const started = auto && prepareFolder(dir);
+    if (auto && !existsSync(join(dir, CONFIG))) {
+      config.name = readJson(dir, 'app.json').expo?.name || words(basename(dir)) || config.name;
+      config.previewName = workerName(config.name, basename(dir));
+    }
     if (rl && !existsSync(join(dir, CONFIG))) {
       console.log('Press Enter to accept the answer in brackets, or type - for none.\n');
       config.name = (await ask('Project name', config.name)) || config.name;
@@ -361,10 +456,16 @@ async function main(args) {
       },
     });
     if (answers) fillPages(dir, answers);
+    // only the first time: later, the list belongs to the team
+    const screens = auto && r.created.includes('workflow/owners.md') ? findScreens(dir) : [];
+    if (screens.length) fillPages(dir, { screens });
     const show = (title, items) => items.length && console.log(`\n${title}\n${items.map((i) => `  ${i}`).join('\n')}`);
     show('Added:', r.created);
     show('Changed:', r.replaced);
     show('Kept yours, which is different from the kit:', r.kept);
+    show('Screens found:', screens.map((s) => s.name));
+    if (auto) show("People in the project's history:", peopleIn(dir));
+    if (started) console.log('\nThis folder is now a git project.');
     show('For you to do:', [...notes, ...r.todo]);
     console.log(`\nShared branch: ${config.mainBranch}. Preview name: ${config.previewName}. Both are in ${CONFIG}.`);
     if (!r.created.length && !r.replaced.length) console.log('\nEverything is already in place.');
