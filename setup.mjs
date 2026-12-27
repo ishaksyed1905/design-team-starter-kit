@@ -87,7 +87,7 @@ export function detect(dir) {
     if (!deps['react-native-web']) notes.push('Previews show the web version, which needs: npx expo install react-dom react-native-web');
   } else if (deps.next) {
     site = { build: buildScript || 'npx next build', output: 'out', singlePage: false };
-    if (!/output\s*:\s*['"]export['"]/.test(settings('next'))) notes.push("Previews need Next.js to make plain files: add output: 'export' to next.config.");
+    if (!/output\s*:\s*['"]export['"]/.test(settings('next'))) notes.push(`Only for previews: Next.js has to make plain files. ${settings('next') ? "Add output: 'export' to next.config." : "Create next.config.mjs with output: 'export'."}`);
   } else if (deps.vite) {
     site = { build: buildScript || 'npx vite build', output: settings('vite').match(/outDir\s*:\s*['"]([^'"]+)/)?.[1] ?? 'dist', singlePage: true };
   } else if (buildScript) {

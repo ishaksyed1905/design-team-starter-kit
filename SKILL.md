@@ -12,6 +12,8 @@ The person is a designer. Use plain words, not git or build terms. Running this 
 
 The kit is in `${CLAUDE_SKILL_DIR}`, the folder this file is in. The project folder is the one they named, or the current folder.
 
+If they asked you to install the kit and `~/.claude/skills/setup-project` already exists, update it with `git -C ~/.claude/skills/setup-project pull` instead of downloading it again. If that fails, use the copy that's there and say so.
+
 ## 1. Set it up
 
 Run these two together:
@@ -32,7 +34,9 @@ Keep it short:
 
 - That the project is set up, and what was found: its name, the screens and how it's built.
 - Anything under "Changed", "Kept yours" or "For you to do", in plain words.
-- From the check, only what needs fixing, each with its one command. They run sign-in commands themselves. Never ask for a password or key.
+- From the check, only a problem with Node or git, with the command that fixes it. GitHub and Cloudflare can wait until step 4, so don't mention them yet. The same goes for notes marked "Only for previews".
+
+Send this and the questions from step 3 as one message.
 
 ## 3. Ask for what it couldn't find
 
@@ -58,11 +62,15 @@ Run `node ${CLAUDE_SKILL_DIR}/setup.mjs "<folder>" --answers "<file>"`, then del
 
 ## 4. Offer what's next
 
+Do this once they have answered or skipped the questions.
+
 Link `workflow/kickoff.md` and `workflow/owners.md`. Then offer these one at a time, and do each only on a yes:
 
 1. Save the setup in git. Include only the files the setup added or changed.
-2. Upload it to a private repo, if it isn't online yet. Ask which GitHub account. For real work, suggest a company one: a free personal account can't stop people uploading straight to the shared version of a private project.
-3. Set up private preview links with Cloudflare, following `workflow/previews.md`. The key for previews can edit every site in that account, so a company or spare one is safer.
+2. Upload it to a private repo, if it isn't online yet. If the check says they aren't signed in to GitHub, give them that command first. Ask which GitHub account. For real work, suggest a company one: a free personal account can't stop people uploading straight to the shared version of a private project.
+3. Set up private preview links with Cloudflare, following `workflow/previews.md`, which covers signing in. Offer to make any change marked "Only for previews" then. The key for previews can edit every site in that account, so a company or spare one is safer.
+
+They run sign-in commands themselves. Never ask for a password or key.
 
 Never invite or message anyone, even if they gave you names. The project lead sends invitations themselves.
 

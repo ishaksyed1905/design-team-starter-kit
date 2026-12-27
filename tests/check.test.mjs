@@ -61,3 +61,10 @@ test('the skill asks for the name, the people and the accounts', () => {
   for (const word of ['project called', 'Who is working on it', 'who leads', 'check.mjs', 'GitHub', 'Cloudflare']) assert.ok(skill.includes(word), word);
   assert.ok(skill.indexOf('check.mjs') < skill.indexOf('--answers'));
 });
+
+test("accepts a name set for this project only", (t) => {
+  const p = project(t, html);
+  const real = `exec ${spawnSync('which', ['git'], { encoding: 'utf8' }).stdout.trim()} "$@"`;
+  assert.equal(check(t, { git: real, gh, cf }, p.dir).git.found, 'Saves work as T');
+  assert.equal(check(t, { git: real, gh, cf }).git.ok, false); // without the folder, only the computer's own name counts
+});

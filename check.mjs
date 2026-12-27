@@ -17,8 +17,12 @@ function node() {
   return result('node', Number(version.split('.')[0]) >= 22, `Node ${version}`, 'Install the current version from nodejs.org.');
 }
 
-async function git() {
-  const [version, name, email] = await Promise.all([run('git', '--version'), run('git', 'config', '--global', 'user.name'), run('git', 'config', '--global', 'user.email')]);
+async function git(dir) {
+  const setting = async (key) => {
+    const own = dir ? await run('git', '-C', dir, 'config', key) : { out: '' };
+    return own.out ? own : run('git', 'config', '--global', key);
+  };
+  const [version, name, email] = await Promise.all([run('git', '--version'), setting('user.name'), setting('user.email')]);
   if (!version.ok) return result('git', false, 'git is not installed', 'Run: xcode-select --install');
   if (!name.out || !email.out) return result('git', false, 'git does not know who you are', 'Run: git config --global user.name "Your Name", and git config --global user.email "you@example.com"');
   return result('git', true, `Saves work as ${name.out}`);
@@ -59,5 +63,5 @@ async function folder(dir) {
 }
 
 const [dir] = process.argv.slice(2);
-const checks = await Promise.all([node(), git(), github(), cloudflare(), dir ? folder(dir) : []]);
+const checks = await Promise.all([node(), git(dir), github(), cloudflare(), dir ? folder(dir) : []]);
 console.log(JSON.stringify(checks.flat(), null, 2));
