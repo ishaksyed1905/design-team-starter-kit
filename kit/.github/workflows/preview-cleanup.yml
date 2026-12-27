@@ -1,0 +1,37 @@
+# GitHub runs nothing when a pull request with clashing changes is closed, so its preview would stay up.
+# Once a day this removes previews of pull requests closed in the last week.
+name: Preview clean-up
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      READY: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Remove previews of closed pull requests
+        if: env.READY == 'true'
+        working-directory: workflow/preview
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          since=$(date -u -d '7 days ago' +%F)
+          numbers=$(gh pr list --state closed --search "closed:>=$since" --limit 200 --json number --jq '.[].number')
+          npm ci
+          sh remove.sh $numbers

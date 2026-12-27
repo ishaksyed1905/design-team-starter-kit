@@ -1,0 +1,11 @@
+#!/bin/sh
+# Stops accidental pushes to __MAIN__. Git sends one line per branch: <local ref> <sha> <remote ref> <sha>
+while read -r _ _ remote online; do
+  # all zeros: it isn't online yet, so this is the project's first upload
+  case "$online" in *[!0]*) ;; *) continue ;; esac
+  if [ "$remote" = "refs/heads/__MAIN__" ]; then
+    echo "__MAIN__ is shared. Run /share to send your work as a preview instead." >&2
+    exit 1
+  fi
+done
+exit 0
